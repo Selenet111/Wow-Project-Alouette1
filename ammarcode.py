@@ -45,18 +45,95 @@ class Card:
 class DeckManager:
     def __init__(self):
         self.cards = []
+        self.selected_cards = []
 
     def add_card(self):
         card_type = random.choice(card_types)
         card_num = random.randint(1, 6)
         self.cards.append(Card(card_type, card_num, display_names[card_type][card_num - 1]))
 
+    def add_manual_card(self, card_type, rank):
+        if card_type in card_types and 1 <= rank <= 6:
+            self.cards.append(Card(card_type, rank, display_names[card_type][rank - 1]))
+
+    def remove_card(self, card):
+        if card in self.cards:
+            self.cards.remove(card)
+            if card in self.selected_cards:
+                self.selected_cards.remove(card)
+
     def check_card_selection(self, mouse_pos, mouse_pressed):
         for card in self.cards:
             if card.hitbox.collidepoint(mouse_pos) and mouse_pressed:
                 card.card_selected()
+                self.update_selected_cards(card)
 
+    def update_selected_cards(self, card):
+        if card.is_selected:
+            self.selected_cards.append(card)
+        else:
+            self.selected_cards.remove(card)
 
+    def clear_selected_cards(self):
+        for card in self.selected_cards:
+            card.is_selected = False
+        self.selected_cards.clear()
+
+    def check_combo(self):
+        global score
+        # Check if selected cards are consecutive and of the same type. If it is remove them from the deck and return True, else return False. Score goes up by 200 * card number
+        if len(self.selected_cards) < 2:
+            return False
+        if all(card.card_type == self.selected_cards[0].card_type for card in self.selected_cards):
+            ranks = sorted(card.rank for card in self.selected_cards)
+            if ranks == list(range(ranks[0], ranks[0] + len(ranks))):
+                score += 200 * len(self.selected_cards)
+                for card in self.selected_cards.copy():
+                    self.remove_card(card)
+                self.clear_selected_cards()
+                print("That's a FULL SWEEP! +200 points per card")
+                return True
+
+        # Perfect IONOGRAM same value all 4 different types
+        if len(self.selected_cards) == 4:
+            types = {card.card_type for card in self.selected_cards}
+            ranks = {card.rank for card in self.selected_cards}
+            if len(types) == 4 and len(ranks) == 1:
+                score += 1000
+                for card in self.selected_cards.copy():
+                    self.remove_card(card)
+                self.clear_selected_cards()
+                print("That's a PERFECT IONOGRAM! +1000 points")
+                return True
+
+        # Golden IONOGRAM same value all 3 different types
+        if len(self.selected_cards) == 3:
+            types = {card.card_type for card in self.selected_cards}
+            ranks = {card.rank for card in self.selected_cards}
+            if len(types) == 3 and len(ranks) == 1:
+                score += 500
+                for card in self.selected_cards.copy():
+                    self.remove_card(card)
+                self.clear_selected_cards()
+                print("That's a GOLDEN IONOGRAM! +500 points")
+                return True
+
+        # Sync IONOGRAM Sounder + Cosmic Noise + value are same
+        if len(self.selected_cards) == 2:
+            types = {card.card_type for card in self.selected_cards}
+            ranks = {card.rank for card in self.selected_cards}
+            if "Sounder" in types and "Cosmic Noise" in types and len(ranks) == 1:
+                score += 300
+                for card in self.selected_cards.copy():
+                    self.remove_card(card)
+                self.clear_selected_cards()
+                print("That's a SYNC IONOGRAM! +300 points")
+                return True
+
+        #Otherwise clear selected cards and return False
+        self.clear_selected_cards()
+        return False
+        
     def draw_cards(self, surface):
         y_value = 625
         start_x = 50
@@ -73,17 +150,55 @@ class DeckManager:
             else:
                 x_value = start_x + (i * (card_width + 10))
                 card.draw(surface, x_value, y_value)
-            
+
+
+
+score = 0  
+
 myDeck = DeckManager()
 myDeck.add_card()
 myDeck.add_card()
+myDeck.add_card()
+# Test 1 Consecutive cards of the same type
+# myDeck.add_manual_card("Sounder", 1)
+# myDeck.add_manual_card("Sounder", 2)
+# myDeck.add_manual_card("Sounder", 3)
+# myDeck.add_manual_card("Sounder", 4)
+
+# Test 2 Perfect IONOGRAM
+# myDeck.add_manual_card("Sounder", 5)
+# myDeck.add_manual_card("VLF Wave", 5)
+# myDeck.add_manual_card("Cosmic Noise", 5)
+# myDeck.add_manual_card("Particles", 5)
+
+# Test 3 Golden IONOGRAM
+# myDeck.add_manual_card("Sounder", 6)
+# myDeck.add_manual_card("VLF Wave", 6)
+# myDeck.add_manual_card("Cosmic Noise", 6)
+
+# Test 4 Sync IONOGRAM
+myDeck.add_manual_card("Sounder", 4)
+myDeck.add_manual_card("Cosmic Noise", 4)
+
 
 while True:
     #Mouse
     mx, my = pg.mouse.get_pos()
     L, _, _ = pg.mouse.get_pressed()
+    keys = pg.key.get_pressed()
+
+    enter_pressed = keys[pg.K_RETURN]
+    if enter_pressed and myDeck.selected_cards:
+        if myDeck.check_combo():
+            print("Valid combo!")
+            print(f"Score: {score}")
+        else:
+            print("Invalid combo!")
+    
     pg.event.pump()  # Process event queue
     myDeck.check_card_selection((mx, my), L)
+
+
 
 
 
