@@ -23,6 +23,52 @@ screen = pg.display.set_mode((1000, 800))
 # Colors
 
 # Objects
+class GameManager:
+    def __init__(self):
+        self.deck_manager = DeckManager()
+        self.battery = Battery(50, 50)
+        self.score = 0
+        self.temp_button = pg.Rect(50, 200, 100, 50)  # Temporary button for adding a card
+
+
+    def update(self):
+        #Get Input
+        pg.event.pump()  # Process event queue
+        mx, my = pg.mouse.get_pos()
+        L, _, _ = pg.mouse.get_pressed()
+        keys = pg.key.get_pressed()
+
+        enter_pressed = keys[pg.K_RETURN]
+        if enter_pressed and self.deck_manager.selected_cards:
+            if self.deck_manager.check_combo():
+                print("Valid combo!")
+                print(f"Score: {score}")
+            else:
+                print("Invalid combo!")
+
+        ## TO REMOVE
+        if self.temp_button.collidepoint((mx, my)) and L:
+            self.deck_manager.add_card()
+
+
+        
+        self.deck_manager.check_card_selection((mx, my), L)
+
+        self.battery.update()
+        print(f"Battery level: {self.battery.level}%")
+        if self.battery.has_depleted():
+            print("Battery depleted! Game over.")
+            pg.quit()
+            exit()
+
+    def draw(self, surface):
+        surface.fill((0, 0, 0))  # Clear screen with black
+        self.deck_manager.draw_cards(surface)
+        self.battery.draw(surface)
+        pg.draw.rect(surface, (0, 255, 0), self.temp_button)  # Draw temporary button
+        pg.display.flip()  # Update the display
+
+
 class Card:
     def __init__(self, card_type, rank, display_name):
         self.card_type = card_type
@@ -48,9 +94,10 @@ class DeckManager:
         self.selected_cards = []
 
     def add_card(self):
-        card_type = random.choice(card_types)
-        card_num = random.randint(1, 6)
-        self.cards.append(Card(card_type, card_num, display_names[card_type][card_num - 1]))
+        if len(self.cards) < 7:
+            card_type = random.choice(card_types)
+            card_num = random.randint(1, 6)
+            self.cards.append(Card(card_type, card_num, display_names[card_type][card_num - 1]))
 
     def add_manual_card(self, card_type, rank):
         if card_type in card_types and 1 <= rank <= 6:
@@ -152,57 +199,38 @@ class DeckManager:
                 x_value = start_x + (i * (card_width + 10))
                 card.draw(surface, x_value, y_value)
 
+class Battery:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.width = 50
+        self.height = 100
+        self.level = 100  # Battery level from 0 to 100
+        self.decrease_rate = 0.001  # Rate at which battery decreases
 
+    def update(self):
+        self.level -= self.decrease_rate
+        if self.level < 0:
+            self.level = 0
+
+    def has_depleted(self):
+        return self.level <= 0
+
+    def draw(self, surface):
+        # Draw battery outline
+        pg.draw.rect(surface, (255, 255, 255), (self.x, self.y, self.width, self.height), 2)
+        # Draw battery level
+        level_height = (self.level / 100) * (self.height - 4)
+        pg.draw.rect(surface, (0, 255, 0), (self.x + 2, self.y + self.height - level_height - 2, self.width - 4, level_height))
+
+        #Add battery percentage text
+        font = pg.font.Font(None, 24)
+        text = font.render(f"{int(self.level)}%", True, (255, 255, 255))
+        surface.blit(text, (self.x + self.width + 10, self.y + self.height / 2 - text.get_height() / 2))
 
 score = 0  
 
-myDeck = DeckManager()
-myDeck.add_card()
-myDeck.add_card()
-myDeck.add_card()
-# Test 1 Consecutive cards of the same type
-myDeck.add_manual_card("Sounder", 1)
-myDeck.add_manual_card("Sounder", 2)
-myDeck.add_manual_card("Sounder", 3)
-myDeck.add_manual_card("Sounder", 4)
-
-# Test 2 Perfect IONOGRAM
-# myDeck.add_manual_card("Sounder", 5)
-# myDeck.add_manual_card("VLF Wave", 5)
-# myDeck.add_manual_card("Cosmic Noise", 5)
-# myDeck.add_manual_card("Particles", 5)
-
-# Test 3 Golden IONOGRAM
-# myDeck.add_manual_card("Sounder", 6)
-# myDeck.add_manual_card("VLF Wave", 6)
-# myDeck.add_manual_card("Cosmic Noise", 6)
-
-# # Test 4 Sync IONOGRAM
-# myDeck.add_manual_card("Sounder", 4)
-# myDeck.add_manual_card("Cosmic Noise", 4)
-
-
+game = GameManager()
 while True:
-    #Mouse
-    mx, my = pg.mouse.get_pos()
-    L, _, _ = pg.mouse.get_pressed()
-    keys = pg.key.get_pressed()
-
-    enter_pressed = keys[pg.K_RETURN]
-    if enter_pressed and myDeck.selected_cards:
-        if myDeck.check_combo():
-            print("Valid combo!")
-            print(f"Score: {score}")
-        else:
-            print("Invalid combo!")
-    
-    pg.event.pump()  # Process event queue
-    myDeck.check_card_selection((mx, my), L)
-
-
-
-
-
-    screen.fill((0, 128, 0))  # Fill the screen with a green background
-    myDeck.draw_cards(screen)
-    pg.display.flip()  # Update the display
+    game.update()
+    game.draw(screen)
