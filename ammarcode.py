@@ -2,6 +2,10 @@ import pygame as pg
 import random
 pg.init()
 
+card_width = 120
+card_height = 135
+
+
 #Constants
 card_types = ["Sounder", "VLF Wave", "Cosmic Noise", "Particles"]
 display_names = {"Sounder": ["1.0 MHz", "2.5 MHz", "4.5 MHz", "6.5 MHz", "9.0 MHz", "11.5 MHz"],
@@ -9,6 +13,10 @@ display_names = {"Sounder": ["1.0 MHz", "2.5 MHz", "4.5 MHz", "6.5 MHz", "9.0 MH
                  "Cosmic Noise": ["1.0 MHz", "2.5 MHz", "4.5 MHz", "6.5 MHz", "9.0 MHz", "11.5 MHz"],
                  "Particles": ["0.04 MeV", "0.5 MeV", "3.9 MeV", "5 MeV", "700 MeV", "2,800 MeV"]}
 
+image_paths = {"Sounder": ["assets/images/cards/sounder1.png", "assets/images/cards/sounder2.png", "assets/images/cards/sounder3.png", "assets/images/cards/sounder4.png", "assets/images/cards/sounder5.png", "assets/images/cards/sounder6.png"],
+               "VLF Wave": ["assets/images/cards/vlf1.png", "assets/images/cards/vlf2.png", "assets/images/cards/vlf3.png", "assets/images/cards/vlf4.png", "assets/images/cards/vlf5.png", "assets/images/cards/vlf6.png"],
+               "Cosmic Noise": ["assets/images/cards/cosmic1.png", "assets/images/cards/cosmic2.png", "assets/images/cards/cosmic3.png", "assets/images/cards/cosmic4.png", "assets/images/cards/cosmic5.png", "assets/images/cards/cosmic6.png"],
+               "Particles": ["assets/images/cards/particles1.png", "assets/images/cards/particles2.png", "assets/images/cards/particles3.png", "assets/images/cards/particles4.png", "assets/images/cards/particles5.png", "assets/images/cards/particles6.png"]}
 # Main screen
 screen = pg.display.set_mode((1000, 800))
 
@@ -17,31 +25,20 @@ screen = pg.display.set_mode((1000, 800))
 # Objects
 class Card:
     def __init__(self, card_type, rank, display_name):
-        self.hitbox = pg.Rect(0, 0, 100, 150)
         self.card_type = card_type
         self.rank = rank
         self.display_name = display_name
         self.is_selected = False
-
-    def move_card(self, x, y):
-        self.hitbox.topleft = (x, y)
+        self.image = pg.image.load(image_paths[card_type][rank - 1]).convert_alpha()
+        self.image = pg.transform.scale(self.image, (card_width, card_height))
 
     def card_selected(self):
         self.is_selected = not self.is_selected
 
     def draw(self, surface, x, y):
-        # Draw the card background
-        pg.draw.rect(surface, (255, 255, 255), (x, y, 100, 150))
-        pg.draw.rect(surface, (0, 0, 0), (x, y, 100, 150), 2)
-
-        # Draw the card rank and type
-        font = pg.font.Font(None, 36)
-        text = font.render(f"{self.rank} of {self.card_type}", True, (0, 0, 0))
-        surface.blit(text, (x + 10, y + 10))
-
-        # Draw selection indicator
+        surface.blit(self.image, (x, y))
         if self.is_selected:
-            pg.draw.rect(surface, (255, 0, 0), (x - 5, y - 5, 110, 160), 3)
+            pg.draw.rect(surface, (255, 0, 0), (x, y, card_width, card_height), 3)
 
 class DeckManager:
     def __init__(self):
@@ -55,14 +52,16 @@ class DeckManager:
 
     def draw_cards(self, surface):
         y_value = 625
+        start_x = 50
         # Draw outlines for seven cards at the bottom of the screen and centered
-        offset_x = (surface.get_width() - (7 * 100 + 6 * 10)) // 2
         for i in range(7):
-            pg.draw.rect(surface, (255, 255, 255), (50 + i * 110, y_value, 100, 150))
-            pg.draw.rect(surface, (0, 0, 0), (50 + i * 110, y_value, 100, 150), 2)
+            x_value = start_x + (i * (card_width + 10))
+            pg.draw.rect(surface, (255, 255, 255), (x_value, y_value, card_width, card_height), 2)
+
         # Draw the cards in the deck
         for i, card in enumerate(self.cards):
-            card.draw(surface, 50 + i * 110, y_value)
+            x_value = start_x + (i * (card_width + 10))
+            card.draw(surface, x_value, y_value)
             
 myDeck = DeckManager()
 myDeck.add_card()
