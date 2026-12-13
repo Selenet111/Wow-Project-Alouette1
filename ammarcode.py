@@ -81,19 +81,19 @@ class DeckManager:
 
     def check_combo(self):
         global score
-        # Check if selected cards are consecutive and of the same type [3, 4, 5, 6 only]. If it is remove them from the deck and return True, else return False. Score goes up by 200 * card number
+        # Check if selected cards are consecutive [3, 4, 5, 6 only]. If it is remove them from the deck and return True, else return False. Score goes up by 200 * card number
         if len(self.selected_cards) <= 2:
             self.clear_selected_cards()
             return False
-        if all(card.card_type == self.selected_cards[0].card_type for card in self.selected_cards):
-            ranks = sorted(card.rank for card in self.selected_cards)
-            if ranks == list(range(ranks[0], ranks[0] + len(ranks))):
-                score += 200 * sum(ranks)
-                for card in self.selected_cards.copy():
-                    self.remove_card(card)
-                self.clear_selected_cards()
-                print(f"That's a CONSECUTIVE COMBO! +{200 * sum(ranks)} points")
-                return True
+
+        ranks = sorted(card.rank for card in self.selected_cards)
+        if ranks == list(range(ranks[0], ranks[0] + len(ranks))):
+            score += 200 * sum(ranks)
+            for card in self.selected_cards.copy():
+                self.remove_card(card)
+            self.clear_selected_cards()
+            print(f"That's a CONSECUTIVE COMBO! +{200 * sum(ranks)} points")
+            return True
 
         # Perfect IONOGRAM same value all 4 different types
         if len(self.selected_cards) == 4:
