@@ -1,7 +1,8 @@
 import pygame as pg
 import random
+import math
 pg.init()
-
+game_clock = pg.time.Clock()
 card_width = 120
 card_height = 135
 
@@ -21,17 +22,51 @@ image_paths = {"Sounder": ["assets/images/cards/sounder1.png", "assets/images/ca
 screen = pg.display.set_mode((1000, 800))
 
 # Colors
+pink_red = (235, 75, 115)
+empty_color = (65, 65, 75)
+
 
 # Objects
+class PowerBar:
+    def __init__(self):
+        self.bar_x = 700
+        self.bar_y = 400
+        self.bar_width = 200
+        self.bar_height = 20
+        self.section_width = self.bar_width // 4
+
+    def draw(self, surface, collection_progress):
+        for i in range(4):
+            section_x = self.bar_x + i * self.section_width
+
+            section_progress = max(0, min(1,
+                        (collection_progress - i * 25) / 25
+                    ))
+            # Empty section
+            pg.draw.rect(surface, empty_color,
+                        (section_x, self.bar_y, self.section_width - 3, self.bar_height))
+            
+            # Smoothly filling section
+            pg.draw.rect(surface, pink_red, (section_x, self.bar_y, int((self.section_width - 3) * section_progress), self.bar_height))
+    
+        pg.draw.rect(surface, (220, 220, 220),
+                (self.bar_x, self.bar_y, self.bar_width, self.bar_height), 2)
 class GameManager:
     def __init__(self):
         self.deck_manager = DeckManager()
         self.battery = Battery(50, 50)
         self.score = 0
-        self.temp_button = pg.Rect(50, 200, 100, 50)  # Temporary button for adding a card
-
+        self.earth = Earth()
+        self.collecting = False
+        self.collection_progress = 0
+        self.collection_rate = 25
+        self.cards_collected = 0
+        self.power_bar = PowerBar()
 
     def update(self):
+        dt = game_clock.tick(60) / 1000.0  # Delta time in seconds
+        self.earth.rotate(dt)
+        
         #Get Input
         pg.event.pump()  # Process event queue
         mx, my = pg.mouse.get_pos()
@@ -46,11 +81,21 @@ class GameManager:
             else:
                 print("Invalid combo!")
 
-        ## TO REMOVE
-        if self.temp_button.collidepoint((mx, my)) and L:
-            self.deck_manager.add_card()
+        #Collection
+        if keys[pg.K_SPACE]:
+            self.collecting = True
+        else:
+            self.collecting = False
 
-
+        if keys[pg.K_SPACE] and self.earth.check_satellite():
+            self.collection_progress = min(100, self.collection_progress + self.collection_rate * dt * 1.25)
+            while self.cards_collected < 4 and self.collection_progress >= (self.cards_collected + 1) * 25 and len(self.deck_manager.cards) < 7:
+                self.deck_manager.add_card()
+                self.cards_collected += 1
+        
+        if not self.earth.check_satellite():
+            self.collection_progress = 0
+            self.cards_collected = 0
         
         self.deck_manager.check_card_selection((mx, my), L)
 
@@ -62,10 +107,18 @@ class GameManager:
             exit()
 
     def draw(self, surface):
-        surface.fill((0, 0, 0))  # Clear screen with black
+        surface.fill((0, 0, 15))  # Clear screen with black
+
         self.deck_manager.draw_cards(surface)
         self.battery.draw(surface)
-        pg.draw.rect(surface, (0, 255, 0), self.temp_button)  # Draw temporary button
+        self.earth.draw(surface)
+        
+        pg.draw.polygon(screen, (255, 255, 255), [
+            (805, 65),  
+            (815, 65), 
+            (810, 90)   
+        ])
+        self.power_bar.draw(surface, self.collection_progress)
         pg.display.flip()  # Update the display
 
 
@@ -227,6 +280,61 @@ class Battery:
         font = pg.font.Font(None, 24)
         text = font.render(f"{int(self.level)}%", True, (255, 255, 255))
         surface.blit(text, (self.x + self.width + 10, self.y + self.height / 2 - text.get_height() / 2))
+
+class dataZone:
+    def __init__(self, start_angle, width):
+        self.start_angle = start_angle
+        self.width = width
+
+class Earth:
+    satelliteAngle = 270
+    def __init__(self):
+        self.center = (800, 220)
+        self.radius = 130
+        self.angle = 0
+        self.rotation_speed = 30
+        self.zones = [dataZone(30, 25), dataZone(130, 35), dataZone(220, 20), dataZone(300, 30)]
+
+    def draw(self, screen):
+        pg.draw.circle(screen, (30, 100, 200), self.center, self.radius)
+        self.draw_zones(screen)
+
+    def rotate(self, dt):
+         if self.check_satellite():
+            speed = self.rotation_speed * 0.3
+         else:
+            speed = self.rotation_speed * 1.11
+         self.angle = (self.angle + speed * dt) % 360
+
+    def get_zone_angle(self, zone):
+        return (zone.start_angle + self.angle) % 360
+
+    def draw_zones(self, screen):
+        for zone in self.zones:
+            start = self.get_zone_angle(zone)
+            end = start + zone.width
+
+            points = []
+
+            for angle in range(int(start), int(end) + 1):
+                rad = math.radians(angle)
+
+                x = self.center[0] + self.radius * math.cos(rad)
+                y = self.center[1] + self.radius * math.sin(rad)
+
+                points.append((int(x), int(y)))
+
+            if len(points) >= 2:
+                pg.draw.lines(screen, (255, 0, 0), False, points, 8)
+    def check_satellite(self):
+        for zone in self.zones:
+            start = self.get_zone_angle(zone)
+            end = start + zone.width
+
+            if start <= self.satelliteAngle <= end:
+                return True
+
+        return False
 
 score = 0  
 
