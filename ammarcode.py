@@ -29,6 +29,7 @@ class Card:
         self.rank = rank
         self.display_name = display_name
         self.is_selected = False
+        self.hitbox = pg.Rect(0, 0, card_width, card_height)
         self.image = pg.image.load(image_paths[card_type][rank - 1]).convert_alpha()
         self.image = pg.transform.scale(self.image, (card_width, card_height))
 
@@ -36,6 +37,7 @@ class Card:
         self.is_selected = not self.is_selected
 
     def draw(self, surface, x, y):
+        self.hitbox.topleft = (x, y)
         surface.blit(self.image, (x, y))
         if self.is_selected:
             pg.draw.rect(surface, (255, 0, 0), (x, y, card_width, card_height), 3)
@@ -44,11 +46,16 @@ class DeckManager:
     def __init__(self):
         self.cards = []
 
-
     def add_card(self):
         card_type = random.choice(card_types)
         card_num = random.randint(1, 6)
         self.cards.append(Card(card_type, card_num, display_names[card_type][card_num - 1]))
+
+    def check_card_selection(self, mouse_pos, mouse_pressed):
+        for card in self.cards:
+            if card.hitbox.collidepoint(mouse_pos) and mouse_pressed:
+                card.card_selected()
+
 
     def draw_cards(self, surface):
         y_value = 625
@@ -60,14 +67,26 @@ class DeckManager:
 
         # Draw the cards in the deck
         for i, card in enumerate(self.cards):
-            x_value = start_x + (i * (card_width + 10))
-            card.draw(surface, x_value, y_value)
+            if card.is_selected:
+                x_value = start_x + (i * (card_width + 10))
+                card.draw(surface, x_value, y_value - 100)
+            else:
+                x_value = start_x + (i * (card_width + 10))
+                card.draw(surface, x_value, y_value)
             
 myDeck = DeckManager()
 myDeck.add_card()
 myDeck.add_card()
 
 while True:
+    #Mouse
+    mx, my = pg.mouse.get_pos()
+    L, _, _ = pg.mouse.get_pressed()
+    pg.event.pump()  # Process event queue
+    myDeck.check_card_selection((mx, my), L)
+
+
+
     screen.fill((0, 128, 0))  # Fill the screen with a green background
     myDeck.draw_cards(screen)
     pg.display.flip()  # Update the display
