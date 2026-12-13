@@ -81,17 +81,18 @@ class DeckManager:
 
     def check_combo(self):
         global score
-        # Check if selected cards are consecutive and of the same type. If it is remove them from the deck and return True, else return False. Score goes up by 200 * card number
-        if len(self.selected_cards) < 2:
+        # Check if selected cards are consecutive and of the same type [3, 4, 5, 6 only]. If it is remove them from the deck and return True, else return False. Score goes up by 200 * card number
+        if len(self.selected_cards) <= 2:
+            self.clear_selected_cards()
             return False
         if all(card.card_type == self.selected_cards[0].card_type for card in self.selected_cards):
             ranks = sorted(card.rank for card in self.selected_cards)
             if ranks == list(range(ranks[0], ranks[0] + len(ranks))):
-                score += 200 * len(self.selected_cards)
+                score += 200 * sum(ranks)
                 for card in self.selected_cards.copy():
                     self.remove_card(card)
                 self.clear_selected_cards()
-                print("That's a FULL SWEEP! +200 points per card")
+                print(f"That's a CONSECUTIVE COMBO! +{200 * sum(ranks)} points")
                 return True
 
         # Perfect IONOGRAM same value all 4 different types
@@ -160,10 +161,10 @@ myDeck.add_card()
 myDeck.add_card()
 myDeck.add_card()
 # Test 1 Consecutive cards of the same type
-# myDeck.add_manual_card("Sounder", 1)
-# myDeck.add_manual_card("Sounder", 2)
-# myDeck.add_manual_card("Sounder", 3)
-# myDeck.add_manual_card("Sounder", 4)
+myDeck.add_manual_card("Sounder", 1)
+myDeck.add_manual_card("Sounder", 2)
+myDeck.add_manual_card("Sounder", 3)
+myDeck.add_manual_card("Sounder", 4)
 
 # Test 2 Perfect IONOGRAM
 # myDeck.add_manual_card("Sounder", 5)
@@ -176,9 +177,9 @@ myDeck.add_card()
 # myDeck.add_manual_card("VLF Wave", 6)
 # myDeck.add_manual_card("Cosmic Noise", 6)
 
-# Test 4 Sync IONOGRAM
-myDeck.add_manual_card("Sounder", 4)
-myDeck.add_manual_card("Cosmic Noise", 4)
+# # Test 4 Sync IONOGRAM
+# myDeck.add_manual_card("Sounder", 4)
+# myDeck.add_manual_card("Cosmic Noise", 4)
 
 
 while True:
